@@ -1,0 +1,477 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#F8F2F7">
+<title>Kunming Notes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Fraunces:ital,opsz,wght@1,9..144,500;1,9..144,600&family=Caveat:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  * { -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; }
+  body { background: #E9E0EC; display: flex; align-items: center; justify-content: center; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; color: #1F1B1A; }
+  #phone { width: 390px; height: 844px; height: min(844px, calc(100vh - 32px)); height: min(844px, calc(100dvh - 32px)); border-radius: 36px; overflow: hidden; position: relative; background: #F8F2F7; box-shadow: 0 30px 80px rgba(60,40,90,.25); }
+  @media (max-width: 500px) { body { display: block; } #phone { width: 100%; height: 100vh; height: 100dvh; border-radius: 0; box-shadow: none; } }
+  .screen { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; background: #F8F2F7; padding-top: env(safe-area-inset-top); }
+  .enter-fwd { animation: inR .28s cubic-bezier(.2,.8,.2,1); }
+  .enter-back { animation: inL .28s cubic-bezier(.2,.8,.2,1); }
+  @keyframes inR { from { transform: translateX(40%); opacity: 0 } to { transform: none; opacity: 1 } }
+  @keyframes inL { from { transform: translateX(-25%); opacity: 0 } to { transform: none; opacity: 1 } }
+  button { appearance: none; font: inherit; color: inherit; cursor: pointer; }
+  button:active { transform: scale(.98); }
+  .serif { font-family: 'Fraunces', Georgia, serif; font-style: italic; font-weight: 600; }
+  .card { border: none; text-align: left; width: 100%; box-sizing: border-box; background: #FFFBFE; display: flex; }
+  .back { width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid #E3D6EC; background: #FFFBFE; display: flex; align-items: center; justify-content: center; padding: 0; }
+  .arrow { flex: none; border-radius: 50%; background: #1F1B1A; color: #FFFBFE; display: flex; align-items: center; justify-content: center; }
+  .chip { font-size: 13px; font-weight: 700; min-height: 38px; padding: 8px 14px; border-radius: 999px; border: 1.5px solid #E3D6EC; display: flex; align-items: center; gap: 6px; background: #FFFBFE; }
+  .chip.on { background: #1F1B1A; color: #FFFBFE; border-color: #1F1B1A; }
+  .muted { color: #655D6B; }
+  .photo { box-sizing: border-box; border: 4px solid #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
+  h1, h2, p { margin: 0; }
+  h2 { font-size: 19px; font-weight: 800; letter-spacing: -0.01em; }
+</style>
+</head>
+<body>
+<div id="phone"></div>
+<script>
+// ---------- ICONS ----------
+var I = {
+  pin: function (s, w) { return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(w||2)+'" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>'; },
+  photo: function (s) { return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>'; },
+  arrow: function (s) { return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>'; },
+  back: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>',
+  bowl: function (s) { return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11h18a9 9 0 0 1-18 0z"/><path d="M8 3.5c0 2 2 2 2 4.5M13 3.5c0 2 2 2 2 4.5"/></svg>'; },
+  mount: '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 20l6.5-11 4 6.5 3-4 5.5 8.5z"/><circle cx="17" cy="5.5" r="2"/></svg>',
+  heart: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1F1B1A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>'
+};
+
+// ---------- DATA (replace placeholders with real info) ----------
+var cats = [
+  { id: 'noodles',  name: 'Rice Noodles',    cn: '米线',   bg: '#D3E0F7', fg: '#24458A' },
+  { id: 'mushroom', name: 'Wild Mushrooms',  cn: '野生菌', bg: '#F6E3B4', fg: '#64480C' },
+  { id: 'snacks',   name: 'Street Snacks',   cn: '小吃',   bg: '#E5D9F2', fg: '#52357A' },
+  { id: 'bbq',      name: 'BBQ',             cn: '烧烤',   bg: '#F7D5CC', fg: '#8E2F20' },
+  { id: 'classics', name: 'Yunnan Classics', cn: '滇菜',   bg: '#D5EAD0', fg: '#305624' },
+  { id: 'cafe',     name: 'Drinks',          cn: '喝一杯', bg: '#CDEDEE', fg: '#1D5F63' }
+];
+var food = [], n = 1;
+cats.forEach(function (c) {
+  for (var k = 0; k < 2; k++, n++) food.push({
+    id: 'f' + n, cat: c.id, name: 'Restaurant ' + (n < 10 ? '0' + n : n),
+    area: '[Neighbourhood]', price: '[¥ —] / person',
+    tagline: '',
+    hours: '[00:00 – 00:00]', bestFor: '[Breakfast / Lunch / Dinner]',
+    about: '[A short story about this place — the vibe, who runs it, and why it’s worth the trip. Two or three sentences.]',
+    dishes: [{ name: '[Dish 1]', price: '' }, { name: '[Dish 2]', price: '' }, { name: '[Dish 3]', price: '' }],
+    tip: '[Your personal tip — when to go, what to ask for, how to order.]',
+    address: '[Street address · 中文地址]', transport: '[Nearest metro / bus stop, or walking time]'
+  });
+});
+food.length = 10; // ten restaurants, filled in below
+// Restaurant 1 — 上坐过桥米线
+Object.assign(food[0], {
+  name: '上坐过桥米线', area: '滇池 · 公园1903', price: '¥47/人', rating: '★ 4.6',
+  tagline: '', hours: '营业中', bestFor: '午餐 / 晚餐',
+  about: '过桥米线是云南最具代表性的美食，起源于蒙自。相传秀才在湖心岛苦读，妻子过桥送饭，发现鸡汤上的热油能保温，由此得名。滚烫高汤配生肉片、鹌鹑蛋、时蔬和米线，依次烫熟，鲜香浓郁，是来云南必尝的味道。',
+  gettingNote: '该店是连锁店，可搜索其他分店就近前往～',
+  dianping: 'https://m.dianping.com/shop/90603427?msource=applemaps',
+  thumb: 'images/shangzuo-dish-mixian.jpg',
+  photo: 'images/shangzuo-2.jpg', photo2: 'images/shangzuo-1.jpg',
+  dishes: [
+    { name: '过桥米线', price: '', photo: 'images/shangzuo-dish-mixian.jpg' },
+    { name: '汽锅鸡', price: '', photo: 'images/shangzuo-dish-qiguoji.jpg' },
+    { name: '卤猪尾', price: '', photo: 'images/shangzuo-dish-zhuwei.jpg' }
+  ],
+  tip: '',
+  address: '海宏路公园1903商业广场央街6B205号',
+  transport: ''
+});
+// Restaurant 2 — 德胜桥豆花米线
+Object.assign(food[1], {
+  cat: ['noodles', 'snacks'], name: '德胜桥豆花米线', area: '滇池 · 迎海路', price: '¥20/人', tagline: '',
+  about: '豆花米线是老昆明的家常味道：米线上铺一层嫩滑豆花，浇上肉末、酸菜、韭菜、花生碎和红油，酸辣鲜香。',
+  thumb: 'images/doufa-dish-hun.jpg',
+  photo: 'images/doufa-hero.jpg', photo2: 'images/doufa-dish-tangyuan.jpg',
+  dishes: [
+    { name: '荤豆花米线', price: '', photo: 'images/doufa-dish-hun.jpg' },
+    { name: '鲜奶米布', price: '', photo: 'images/doufa-dish-mibu.jpg' },
+    { name: '豆面汤圆', price: '', photo: 'images/doufa-dish-tangyuan.jpg' }
+  ],
+  tip: '',
+  address: '德胜桥豆花米线（迎海路店）· 滇池度假区', transport: '',
+  gettingNote: '该店是连锁店，可搜索其他分店就近前往～',
+  dianping: 'https://m.dianping.com/shop/1984522387?msource=applemaps'
+});
+// Restaurant 3 — 半坡小锅米线
+Object.assign(food[2], {
+  cat: 'noodles', name: '半坡小锅米线', area: '翠湖 · 翠湖南路', price: '¥18/人', tagline: '',
+  about: '小锅米线是老昆明的街头味道：一人一只铜小锅现煮，加肉末、酸菜、韭菜和豌豆尖，汤鲜微辣。半坡就在翠湖边，环境十分惬意，值得一逛～',
+  thumb: 'images/banpo-dish-xiaoguo.jpg',
+  photo: 'images/banpo-main.jpg', photo2: 'images/banpo-dish-xiaoguo.jpg',
+  dishes: [
+    { name: '小锅米线', price: '', photo: 'images/banpo-dish-xiaoguo.jpg' },
+    { name: '苹果醋', price: '', photo: 'images/banpo-dish-pingguocu.jpg' }
+  ],
+  tip: '推荐小锅细米线加臭豆腐，佐料推荐薄荷和酸菜。还可以顺带逛逛翠湖～',
+  address: '半坡小锅米线（翠湖南路店）· 钱局街丰园', transport: '',
+  dianping: 'https://m.dianping.com/shop/1883851971?msource=applemaps'
+});
+// Restaurant 4 — 靖晨园蒸饵丝
+Object.assign(food[3], {
+  cat: ['snacks', 'noodles'], name: '靖晨园蒸饵丝', area: '滇池 · 南亚风情第壹城', price: '¥20/人', tagline: '',
+  about: '蒸饵丝是曲靖的特色早点：大米做的饵丝上锅蒸软，拌上肉末、韭菜、酸菜、花生碎和辣椒，软糯筋道。',
+  thumb: 'images/jingchen-order-ersi.jpg',
+  photo: 'images/jingchen-order-ersi.jpg', photo2: 'images/jingchen-order-mugua.jpg',
+  dishes: [
+    { name: '曲靖蒸饵丝', price: '', photo: 'images/jingchen-order-ersi.jpg' },
+    { name: '小锅米线', price: '', photo: 'images/jingchen-order-xiaoguo.jpg' },
+    { name: '木瓜水', price: '', photo: 'images/jingchen-order-mugua.jpg' }
+  ],
+  tip: '',
+  address: '滇池路南亚风情第壹城负一楼', transport: '',
+  gettingNote: '该店是连锁店，可搜索其他分店就近前往～',
+  dianping: 'https://m.dianping.com/shop/1468801006?msource=applemaps'
+});
+// Restaurant 5 — 太小食堂
+Object.assign(food[4], {
+  cat: 'classics', name: '太小食堂', area: '南屏街 · 南强街', price: '¥60/人', tagline: '',
+  about: '太小食堂做的是偏普洱口味的家常云南菜，下饭又有烟火气，很多菜都非常好吃！基本盲点不会踩雷。店面不大，需要早点拿号。',
+  thumb: 'images/taixiao-thumb.jpg',
+  photo: 'images/taixiao-main.png', photo2: 'images/taixiao-2.jpg',
+  dishes: [
+    { name: '傣味炒牛肉', price: '', photo: 'images/taixiao-2.jpg' },
+    { name: '油呛毛肚', price: '', photo: 'images/taixiao-dish-maodu.jpg' },
+    { name: '茼蒿臭豆腐', price: '', photo: 'images/taixiao-dish-choudoufu.jpg' }
+  ],
+  tip: '店内桌数少，排号数量有限，每天号码放完即止，建议早点去取号或提前打电话。',
+  address: '太小食堂（南强店）· 南强街', transport: '',
+  dianping: 'https://m.dianping.com/shop/1705589833?msource=applemaps'
+});
+// Restaurant 6 — 从水炉·普洱生态菜馆
+Object.assign(food[5], {
+  cat: 'classics', name: '从水炉', area: '前卫西路 · 万达', price: '¥67/人', tagline: '',
+  about: '从水炉做的是普洱一带的民族菜：野生菜、酸笋、喃咪和山里的香料，锅锅现炒，鲜香麻辣，很下饭。',
+  thumb: 'images/congshui-store.jpg',
+  photo: 'images/congshui-store.jpg', photo2: 'images/congshui-dish-juecai.jpg',
+  dishes: [
+    { name: '番茄炒水蕨菜', price: '', photo: 'images/congshui-dish-juecai.jpg' },
+    { name: '普洱油炝黄喉', price: '', photo: 'images/congshui-dish-huanghou.jpg' },
+    { name: '普洱小炒鸡', price: '', photo: 'images/congshui-dish-chaoji.jpg' }
+  ],
+  tip: '',
+  address: '从水炉·普洱生态菜馆（万达店）· 前兴路万达', transport: '',
+  gettingNote: '该店是连锁店，可搜索其他分店就近前往～',
+  dianping: 'https://m.dianping.com/shop/1419154423?msource=applemaps'
+});
+// Restaurant 7 — 旮旯食堂
+Object.assign(food[6], {
+  cat: 'classics', name: '旮旯食堂', area: '南屏街 · 耳巷', price: '¥63/人', tagline: '',
+  about: '旮旯食堂主打现炒云南菜：干巴洋芋丝、蜂蜜辣子鸡、野佐料涮牛肉，锅气足，香辣下饭。',
+  thumb: 'images/gala-store.jpg', imgPos: 'center bottom',
+  photo: 'images/gala-store.jpg', photo2: 'images/gala-2.jpg',
+  dishes: [
+    { name: '蜂蜜辣子鸡', price: '', photo: 'images/gala-order-laziji.jpg' },
+    { name: '薄荷排骨', price: '', photo: 'images/gala-order-bohepaigu.jpg' },
+    { name: '水腌菜炒肉', price: '', photo: 'images/gala-order-shuiyancai.jpg' },
+    { name: '老昆明生焖姜柄瓜', price: '', photo: 'images/gala-order-jiangbinggua.jpg' },
+    { name: '泡鲁达', price: '', photo: 'images/gala-order-paoluda.jpg' },
+    { name: '芋头海菜汤', price: '', photo: 'images/gala-order-haicaitang.jpg' }
+  ],
+  tip: '',
+  address: '旮旯食堂·现炒云南菜（南屏街店）· 耳巷19号', transport: '',
+  gettingNote: '该店是连锁店，可搜索其他分店就近前往～',
+  dianping: 'https://m.dianping.com/shop/1468878545?msource=applemaps'
+});
+// Restaurant 8 — 古滇菌王府
+Object.assign(food[7], {
+  cat: 'mushroom', name: '古滇菌王府', area: '关上 · 关平路', price: '¥113/人', tagline: '',
+  about: '来云南一定要吃一次野生菌。野生菌火锅一锅能吃到多种山野菌子，汤鲜味浓。炒菌子更是本地人地道的家常吃法，味道也非常鲜美，十分下饭。',
+  thumb: 'images/junwang-dish-huoguo.jpg',
+  photo: 'images/junwang-main.jpg', photo2: 'images/junwang-2.jpg',
+  dishes: [
+    { name: '野生菌火锅', price: '', photo: 'images/junwang-dish-huoguo.jpg' },
+    { name: '干椒牛肝菌', price: '', photo: 'images/junwang-order-niuganjun.jpg' },
+    { name: '烩青头菌', price: '', photo: 'images/junwang-order-qingtoujun.jpg' }
+  ],
+  tip: '云南野生菌季是夏天，现在没有新鲜的野生菌，只能吃到冷冻的。本地人觉得冷冻菌子味道和种类会有所欠缺，但据冬天来云南旅游的朋友说仍然是鲜得非常惊艳！也很推荐去尝试～如果这次没吃上的话欢迎下次夏天再来！菌子一定要煮够时间再吃，听服务员的计时。',
+  address: '古滇菌王府（关上总店）· 关上关平路', transport: '',
+  gettingNote: '若路途不便也可尝试其他野生菌餐厅～',
+  dianping: 'https://m.dianping.com/shop/97995411?msource=applemaps'
+});
+// Restaurant 9 — 同心烧烤
+Object.assign(food[8], {
+  cat: 'bbq', name: '同心烧烤', area: '西坝 · 西园路', price: '¥76/人', tagline: '',
+  about: '昆明人的夜宵离不开烧烤。同心烧烤是西坝的老牌烧烤店，鲜切牛肉、包浆豆腐、木姜子牛肉现点现烤，蘸上干辣椒面，很有本地烟火气。',
+  thumb: 'images/tongxin-dish-niurou.jpg',
+  photo: 'images/tongxin-top.png', photo2: 'images/tongxin-2.jpg',
+  dishes: [
+    { name: '鲜切牛肉', price: '', photo: 'images/tongxin-dish-niurou.jpg' },
+    { name: '烤鸡脚筋', price: '', photo: 'images/tongxin-order-jijiaojin.jpg' },
+    { name: '包浆豆腐', price: '', photo: 'images/tongxin-order-doufu.jpg' }
+  ],
+  tip: '',
+  address: '同心烧烤（总店）· 西园路67号', transport: '',
+  gettingNote: '云南的烧烤都很好吃，随便找一家也基本不会踩雷！若路途不便可就近选择～',
+  dianping: 'https://m.dianping.com/shop/62581716?msource=applemaps'
+});
+// Restaurant 10 — 丁大姐·建水老地方烧烤
+Object.assign(food[9], {
+  cat: ['bbq', 'noodles'], name: '丁大姐建水烧烤', area: '吴井路', price: '¥70/人', tagline: '',
+  about: '建水烧烤是云南最有名的烧烤之一：小桌小炭盆，自己翻烤，石屏豆腐烤得外酥里嫩，蘸辣椒面吃。丁大姐还有建水特色的草芽米线，清爽鲜甜。',
+  thumb: 'images/dingdajie-dish-niurouchuan.jpg',
+  photo: 'images/dingdajie-main.jpg', photo2: 'images/dingdajie-dish-caoya.jpg',
+  dishes: [
+    { name: '招牌牛肉串', price: '', photo: 'images/dingdajie-dish-niurouchuan.jpg' },
+    { name: '石屏豆腐', price: '', photo: 'images/dingdajie-dish-doufu.jpg' },
+    { name: '草芽米线', price: '', photo: 'images/dingdajie-dish-caoya.jpg' }
+  ],
+  tip: '推荐臭豆腐、包浆豆腐，和草芽米线',
+  address: '丁大姐·建水老地方烧烤·草芽米线（吴井路店）· 吴井路', transport: '',
+  gettingNote: '云南的烧烤都很好吃，随便找一家也基本不会踩雷！若路途不便可就近选择～',
+  dianping: 'https://m.dianping.com/shop/92393748'
+});
+// Restaurant 11 — 幸也精品咖啡
+food.push(Object.assign({}, food[0], {
+  id: 'f11', cat: 'cafe', name: '幸也精品咖啡', area: '滇池 · 广福路', price: '¥40/人', tagline: '',
+  about: '幸也是一家主打云南风味的精品咖啡店，把酸角、木姜子、玫瑰等本地食材做进咖啡和甜点里，风味很特别。店内环境安静舒适，适合逛完滇池后坐下来歇歇脚。',
+  thumb: 'images/xingye-dish-xiangbai.jpg', photo: 'images/xingye-hero.jpg', photo2: 'images/xingye-hero2.jpg', imgPos: 'center',
+  dishes: [
+    { name: '山野酸角蛋糕', price: '', photo: 'images/xingye-dish-cake.jpg' },
+    { name: '酸角冷萃', price: '', photo: 'images/xingye-dish-suanjiao.jpg', pos: 'left center' },
+    { name: '香柏木松冷萃', price: '', photo: 'images/xingye-dish-xiangbai.jpg' }
+  ],
+  tip: '',
+  gettingNote: '', address: '广福路 · 幸也精品咖啡（滇池东岸店）', transport: '',
+  dianping: 'https://m.dianping.com/shop/1014686836168260?msource=applemaps'
+}));
+
+// Restaurant 12 — 叁口组·秘密酒廊
+food.push(Object.assign({}, food[0], {
+  id: 'f12', cat: 'cafe', name: '叁口组·秘密酒廊', area: '南屏街 · 钱王街', price: '¥91/人', tagline: '',
+  about: '',
+  thumb: 'images/sankouzu-thumb.jpg', photo: 'images/sankouzu-photo-4.jpg', photo2: '', imgPos: 'center', photosOnly: true,
+  dishes: [
+    { name: '', price: '', photo: 'images/sankouzu-photo-1.jpg' },
+    { name: '', price: '', photo: 'images/sankouzu-photo-2.jpg' },
+    { name: '', price: '', photo: 'images/sankouzu-photo-3.jpg' },
+    { name: '', price: '', photo: 'images/sankouzu-photo-4.jpg' },
+    { name: '', price: '', photo: 'images/sankouzu-photo-5.jpg' },
+    { name: '', price: '', photo: 'images/sankouzu-photo-6.jpg' }
+  ],
+  tip: '这是我私藏的宝藏酒吧！复古的装饰和建筑风格实在是太美了，氛围很美妙～酒也很好喝！',
+  gettingNote: '', address: '钱王街 · 叁口组·秘密酒廊（钱王街店）', transport: '',
+  dianping: 'https://m.dianping.com/shop/124125351?msource=applemaps'
+}));
+
+var tints = ['#D5EAD0', '#D4E4F3', '#F6E3B4', '#E5D9F2', '#F7D5CC', '#D5EAD0'];
+var inks  = ['#305624', '#274F76', '#64480C', '#52357A', '#8E2F20', '#305624'];
+var sights = [
+  { id: 's1', name: '滇池海埂大坝', type: '湖景 · 观鸥', area: '西山区 · 海埂', tint: tints[1], ink: inks[1],
+    tagline: '', photo: 'images/haigeng-thumb.png', photo2: '', photos: [{ photo: 'images/haigeng-1.png', zoom: 1.15, origin: 'center top' }, 'images/haigeng-2.webp'],
+    about: '海埂大坝沿滇池而建，一边是开阔的湖面，一边能远眺西山睡美人。冬天成群的红嘴鸥从西伯利亚飞来过冬，是昆明最有代表性的风景之一。',
+    highlights: [
+      { num: 1, title: '喂红嘴鸥', text: '每年11月到次年3月，海鸥成群在岸边盘旋' },
+      { num: 2, title: '看日落', text: '傍晚的滇池和西山剪影非常美' },
+      { num: 3, title: '沿大坝散步', text: '湖风很舒服，适合慢慢走走拍照' }
+    ],
+    tip: '', address: '昆明市西山区海埂大坝', transport: '' },
+  { id: 's4', name: '滇池海洪湿地', type: '湿地 · 观鸥', area: '西山区 · 海埂', tint: tints[3], ink: inks[3],
+    tagline: '', photo: 'images/haihong-thumb.webp', photo2: '', photos: ['images/haihong-1.webp', 'images/haihong-2.webp'],
+    about: '海洪湿地位于滇池东北岸，一侧是碧蓝的湖水，一侧是成排的水杉。冬天水杉变成红褐色，配上成群的红嘴鸥，是昆明冬季很出片的地方。',
+    highlights: [
+      { num: 1, title: '红色水杉林', text: '12月前后水杉变红，沿湖一整排非常壮观' },
+      { num: 2, title: '近距离看海鸥', text: '冬季红嘴鸥在湖边成群飞舞' },
+      { num: 3, title: '湖边栈道散步', text: '沿滇池慢走，湖风舒服，适合拍照' }
+    ],
+    tip: '', address: '昆明市西山区滇池海洪湿地', transport: '' },
+  { id: 's5', name: '巡津街', type: '老街 · 法式建筑', area: '盘龙区 · 盘龙江', tint: tints[4], ink: inks[4],
+    tagline: '', photo: 'images/xunjin-thumb.jpg', photo2: '', photos: ['images/xunjin-1.jpg', 'images/xunjin-2.webp'],
+    about: '巡津街沿盘龙江而建，是昆明保留下来的百年老街。街上有民国时期的法式老建筑，梧桐树下安静又有味道，很适合慢慢散步拍照。',
+    highlights: [
+      { num: 1, title: '法式老建筑', text: '百年前的法式洋房，拱窗和红砖很上镜' },
+      { num: 2, title: '街边咖啡馆', text: '老房子里开的小咖啡馆，适合坐下歇歇' }
+    ],
+    tip: '', address: '昆明市盘龙区巡津街', transport: '' },
+  { id: 's2', name: '翠湖', type: '公园 · 城市湖泊', area: '五华区 · 翠湖', tint: tints[0], ink: inks[0],
+    tagline: '', imgPos: 'center 70%', photo: 'images/cuihu-thumb.jpg', photo2: '', photos: ['images/cuihu-1.jpg', 'images/cuihu-2.jpg'],
+    about: '翠湖是昆明市中心的“城市客厅”，湖边柳树成荫，老人唱歌跳舞，冬天也有红嘴鸥。周边还有云南大学、陆军讲武堂和不少小店，很适合散步。',
+    highlights: [
+      { num: 1, title: '湖心岛和九曲桥', text: '绕湖一圈，感受老昆明的悠闲' },
+      { num: 2, title: '云南陆军讲武堂', text: '就在湖边的黄色老建筑，可以顺路看看' },
+      { num: 3, title: '云南大学', text: '步行几分钟，校园里的老建筑很出片' }
+    ],
+    tip: '', address: '昆明市五华区翠湖南路67号', transport: '' },
+  { id: 's3', name: '昆明老街', type: '老街 · 历史街区', area: '五华区 · 正义路', tint: tints[2], ink: inks[2],
+    tagline: '', imgPos: 'center 35%', photo: 'images/laojie-thumb.jpg', photo2: '', photos: ['images/laojie-1.jpg', 'images/laojie-2.jpg'],
+    about: '昆明老街位于南屏街一带，保留了不少民国时期的老房子和石板路。白天逛老建筑和小店，晚上吃吃小吃，能感受到老昆明的城市味道。',
+    highlights: [
+      { num: 1, title: '钱王街和文明街', text: '老房子、咖啡馆、小酒馆都藏在这里' },
+      { num: 2, title: '老街小吃', text: '边走边吃，饵块、凉米线都很地道' }
+    ],
+    tip: '', address: '昆明市五华区正义路一带', transport: '' },
+  { id: 's6', name: '篆新农贸市场', type: '菜市场 · 烟火气', area: '西山区 · 篆塘', tint: tints[5], ink: inks[5],
+    tagline: '', imgPos: 'center bottom', photo: 'images/zhuanxin-thumb.webp', photo2: '', photos: ['images/zhuanxin-1.jpg', 'images/zhuanxin-2.jpg'],
+    about: '篆新农贸市场是昆明最出名的菜市场之一，云南各地的水果和小吃都能在这里找到，有很多云南独有的蔬果界奇珍异宝。逛菜市场是感受昆明日常生活最直接的方式，边逛边吃，热闹又有烟火气。',
+    highlights: [
+      { num: 1, title: '云南特色蔬菜水果', text: '云南十八怪，鲜花当蔬菜。还有很多其他奇特的蔬果品种～' },
+      { num: 2, title: '市场小吃', text: '豆花米线、豌豆粉、烤豆腐、傣味茄子，边逛边吃' }
+    ],
+    tip: '', address: '昆明市西山区篆塘路篆新农贸市场', transport: '' },
+  { id: 's7', name: '斗南花市', type: '花市 · 鲜花', area: '呈贡区 · 斗南', tint: tints[3], ink: inks[3],
+    tagline: '', imgPos: 'center bottom', photo: 'images/dounan-thumb.jpg', photo2: '', photos: ['images/dounan-1.jpg', 'images/dounan-2.webp'],
+    about: '斗南花市是亚洲最大的鲜切花交易市场，全国大部分鲜花都从这里发出。市场里鲜花堆成山，价格便宜到惊人，一大束玫瑰只要不到50元。如果担心不好带，还可以直接发快递。',
+    highlights: [
+      { num: 1, title: '超便宜的鲜花', text: '玫瑰、郁金香、满天星，成扎买非常划算' },
+      { num: 2, title: '夜间花市', text: '晚上的拍卖和批发最热闹，人和花都多' },
+      { num: 3, title: '干花和多肉', text: '干花不怕带不走，适合买回家当伴手礼' }
+    ],
+    tip: '', address: '昆明市呈贡区斗南街道斗南花卉市场', transport: '' }
+];
+var tilts = [-3, 2, -1.5, 3, -2, 1.5];
+function dpSearch(name) { return 'https://www.dianping.com/search/keyword/267/0_' + encodeURIComponent(name); }
+function catIds(r) { return [].concat(r.cat); }
+function cat(id) { return cats.filter(function (c) { return c.id === id; })[0] || cats[0]; }
+
+// ---------- ROUTING (hash-based, so browser/phone back works) ----------
+var foodCat = 'all';
+var history_ = [];
+function route() { return (location.hash.slice(1) || 'home').split('/'); }
+function go(h) { location.hash = h; }
+function back() { go(parentOf(route())); }
+function parentOf(r) {
+  if (r[0] === 'food' && r[1]) return 'food';
+  if (r[0] === 'sights' && r[1]) return 'sights';
+  return 'home';
+}
+
+// ---------- SCREENS ----------
+function header(label) {
+  return '<div style="display:flex;justify-content:space-between;align-items:center"><button class="back" aria-label="Back" data-act="back">' + I.back + '</button><span style="font-size:12px;font-weight:700" class="muted">' + label + '</span></div>';
+}
+
+function home() {
+  var ph = function (st, src, alt) { return '<div class="photo" style="position:absolute;border-width:6px;border-radius:14px;box-shadow:0 8px 18px rgba(70,45,100,.16);overflow:hidden;' + st + '"><img src="' + src + '" alt="' + alt + '" style="width:100%;height:100%;object-fit:cover;display:block"></div>'; };
+  return '<div style="padding:44px 22px 36px;display:flex;flex-direction:column;gap:22px">' +
+    '<div style="position:relative;height:262px">' +
+      '<div style="position:absolute;left:6px;right:6px;bottom:0;height:120px;border-radius:26px;background:#E8DCF4"></div>' +
+      '<svg style="position:absolute;left:0;top:6px" width="40" height="36" viewBox="0 0 40 36" fill="none" stroke="#8E62BC" stroke-width="3" stroke-linecap="round"><path d="M6 20L14 14M14 6l3 9M26 4l-4 10"/></svg>' +
+      ph('left:22px;top:22px;width:150px;height:172px;background:#E5D9F2;transform:rotate(-7deg)', 'images/jacaranda.webp', 'Jacaranda-lined street in Kunming') +
+      ph('left:150px;top:4px;width:138px;height:118px;background:#D4E4F3;transform:rotate(5deg)', 'images/seagulls.webp', 'Seagulls over Dianchi Lake') +
+      ph('left:186px;top:96px;width:150px;height:150px;background:#D5EAD0;transform:rotate(-2deg)', 'images/green-lake.webp', 'Lake park with pavilion and Kunming skyline') +
+      '<div style="position:absolute;left:36px;top:184px;transform:rotate(-6deg);display:flex;align-items:center;gap:6px;padding:8px 14px;border-radius:12px;background:#FBE7A8;border:3px solid #fff;box-shadow:0 6px 14px rgba(70,45,100,.16);font-weight:800;font-size:16px">Kunming ' + I.heart + '</div>' +
+      '<div style="position:absolute;right:0;top:0;width:74px;height:74px;border-radius:50%;border:2px dashed #7B4FA3;background:rgba(255,248,243,.85);transform:rotate(12deg);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#7B4FA3"><span style="font-size:9px;font-weight:800;letter-spacing:.12em">SPRING CITY</span><span style="font-size:18px;font-weight:700">春城</span></div>' +
+    '</div>' +
+    '<div style="display:flex;flex-direction:column;gap:10px"><h1 style="font-size:38px;line-height:1.06;font-weight:800;letter-spacing:-.03em">Eat, wander &amp; fall for <span class="serif" style="color:#7B4FA3">Kunming</span></h1><p class="muted" style="font-size:15px;line-height:1.5">A little guide to the City of Eternal Spring — where to eat, and what to visit.</p></div>' +
+    '<div style="display:flex;flex-direction:column;gap:14px">' +
+      bigCard('food', '#E5D9F2', '#6A3E96', I.bowl(30), -5, 'Food', 'eat like a local', cats.length + ' categories · ' + food.length + ' spots', '#5B4A6B') +
+      bigCard('sights', '#D5EAD0', '#355F27', I.mount, 4, 'Sightseeing', 'places worth the trip', sights.length + ' spots', '#4A5E42') +
+    '</div>' +
+    '</div>';
+}
+function bigCard(to, bg, ink, icon, rot, title, sub, meta, metaInk) {
+  return '<button class="card" data-go="' + to + '" style="padding:16px;border-radius:24px;background:' + bg + ';align-items:center;gap:14px;box-shadow:0 8px 20px rgba(90,60,130,.10)">' +
+    '<span style="width:64px;height:64px;flex:none;border-radius:18px;background:#FFFBFE;border:3px solid #fff;transform:rotate(' + rot + 'deg);display:flex;align-items:center;justify-content:center;color:' + ink + '">' + icon + '</span>' +
+    '<span style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font-size:22px;font-weight:800">' + title + '</span><span class="serif" style="font-weight:500;font-size:17px;color:' + ink + '">' + sub + '</span><span style="font-size:12px;font-weight:600;color:' + metaInk + ';margin-top:4px">' + meta + '</span></span>' +
+    '<span class="arrow" style="width:44px;height:44px">' + I.arrow(18) + '</span></button>';
+}
+
+function foodList() {
+  var items = food.filter(function (r) { return foodCat === 'all' || catIds(r).indexOf(foodCat) >= 0; });
+  var chips = [{ id: 'all', name: 'All', cn: '' }].concat(cats).map(function (c) {
+    return '<button class="chip' + (foodCat === c.id ? ' on' : '') + '" data-cat="' + c.id + '">' + (c.id === 'all' ? c.name : c.cn) + '</button>';
+  }).join('');
+  var rows = items.map(function (r, i) {
+    var c = cat(catIds(r)[0]);
+    return '<button class="card" data-go="food/' + r.id + '" style="padding:12px;border-radius:22px;align-items:center;gap:14px;box-shadow:0 6px 16px rgba(90,60,130,.08)">' +
+      '<span class="photo" style="position:relative;overflow:hidden;width:88px;height:88px;flex:none;border-radius:14px;box-shadow:0 4px 10px rgba(70,45,100,.14);background:' + c.bg + ';color:' + c.fg + ';transform:rotate(' + tilts[i % 6] + 'deg)">' + I.photo(22) + '<span style="font-size:10px;font-weight:700">Photo</span>' + ((r.thumb || r.photo) ? '<img src="' + (r.thumb || r.photo) + '" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit;object-position:' + (r.imgPos || 'center') + '">' : '') + '</span>' +
+      '<span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:5px"><span style="display:flex;gap:6px;flex-wrap:wrap">' + catIds(r).map(function (id) { var k = cat(id); return '<span style="font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;background:' + k.bg + ';color:' + k.fg + '">' + k.cn + '</span>'; }).join('') + '</span><span style="font-size:17px;font-weight:800">' + r.name + '</span><span class="muted" style="display:flex;align-items:center;gap:4px;font-size:12px">' + I.pin(13) + r.area + '</span></span>' +
+      '<span class="arrow" style="width:34px;height:34px">' + I.arrow(15) + '</span></button>';
+  }).join('');
+  return '<div style="padding:16px 22px 36px;display:flex;flex-direction:column;gap:20px">' + header(items.length + ' spots') +
+    '<div style="display:flex;flex-direction:column;gap:8px"><h1 style="font-size:36px;line-height:1.05;font-weight:800;letter-spacing:-.03em">Where to <span class="serif" style="color:#7B4FA3">eat</span></h1></div>' +
+    '<div style="display:flex;flex-wrap:wrap;gap:8px">' + chips + '</div>' +
+    '<div style="display:flex;flex-direction:column;gap:14px">' + rows + '</div></div>';
+}
+
+function sightList() {
+  var rows = sights.map(function (s, i) {
+    return '<button class="card" data-go="sights/' + s.id + '" style="padding:12px 12px 14px;border-radius:24px;flex-direction:column;gap:12px;box-shadow:0 6px 16px rgba(80,70,40,.08)">' +
+      '<span class="photo" style="position:relative;width:100%;height:150px;border-width:5px;border-radius:16px;background:' + s.tint + ';color:' + s.ink + ';transform:rotate(' + tilts[i % 6] / 2 + 'deg)"><span style="position:absolute;top:-12px;left:40%;width:48px;height:16px;background:rgba(244,226,168,.9);transform:rotate(-3deg)"></span>' + I.photo(26) + '<span style="font-size:11px;font-weight:700">Photo</span>' + (s.photo ? '<img src="' + s.photo + '" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit;object-position:' + (s.imgPos || 'center') + '">' : '') + '</span>' +
+      '<span style="display:flex;align-items:center;gap:12px;padding:0 4px;width:100%;box-sizing:border-box"><span style="flex:1;display:flex;flex-direction:column;gap:4px"><span style="font-size:18px;font-weight:800">' + s.name + '</span><span class="muted" style="display:flex;align-items:center;gap:4px;font-size:12px">' + I.pin(13) + s.area + '</span></span><span class="arrow" style="width:38px;height:38px">' + I.arrow(16) + '</span></span></button>';
+  }).join('');
+  return '<div style="padding:16px 22px 36px;display:flex;flex-direction:column;gap:20px">' + header(sights.length + ' spots') +
+    '<div style="display:flex;flex-direction:column;gap:8px"><h1 style="font-size:36px;line-height:1.05;font-weight:800;letter-spacing:-.03em">What to <span class="serif" style="color:#4F7A3B">visit</span></h1></div>' +
+    '<div style="display:flex;flex-direction:column;gap:18px">' + rows + '</div></div>';
+}
+
+function detail(id) {
+  var isFood = id.charAt(0) === 'f', d;
+  if (isFood) {
+    var r = food.filter(function (x) { return x.id === id; })[0] || food[0], c = cat(catIds(r)[0]);
+    d = { imgPos: r.imgPos, gettingNote: r.gettingNote, dianping: r.dianping || dpSearch(r.name), photo: r.photo, photo2: r.photo2, kind: 'Food · ' + c.name, name: r.name, tagline: r.tagline, area: r.area, pill: catIds(r).map(function (id) { var k = cat(id); return k.name + ' ' + k.cn; }).join(' · '), bg: c.bg, fg: c.fg, accent: '#6A3E96',
+      facts: [], about: r.about, tip: r.tip, address: r.address, transport: r.transport,
+      extra: !r.dishes.length ? '' : (r.photosOnly ? '' : '<h2>What to <span class="serif" style="color:#7B4FA3">order</span></h2>') + '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px">' +
+        r.dishes.map(function (x, i) { return '<div style="display:flex;flex-direction:column;gap:8px;align-items:center;text-align:center"><div class="photo" style="position:relative;overflow:hidden;width:100%;aspect-ratio:1;border-radius:14px;box-shadow:0 4px 10px rgba(70,45,100,.14);background:' + c.bg + ';color:' + c.fg + ';transform:rotate(' + tilts[i] + 'deg)">' + I.bowl(22) + (x.photo ? '<img src="' + x.photo + '" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:' + (x.pos || 'center') + ';border-radius:inherit">' : '') + '</div>' + (r.photosOnly ? '' : '<span style="font-size:13px;font-weight:700">' + x.name + '</span>') + (x.price ? '<span class="muted" style="font-size:12px">' + x.price + '</span>' : '') + '</div>'; }).join('') + '</div>' };
+  } else {
+    var s = sights.filter(function (x) { return x.id === id; })[0] || sights[0];
+    d = { imgPos: s.imgPos, photo: s.photo, photo2: s.photo2, gettingNote: s.gettingNote, kind: 'Sightseeing', name: s.name, tagline: s.tagline, area: s.area, pill: s.type, bg: s.tint, fg: s.ink, accent: '#3F6A2D',
+      facts: [], about: s.about, tip: s.tip, address: s.address, transport: s.transport,
+      extra: '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:-10px">' +
+        [0, 1].map(function (i) { var x = (s.photos || [])[i] || {}; if (typeof x === 'string') x = { photo: x }; return '<div class="photo" style="position:relative;overflow:hidden;width:100%;aspect-ratio:1;border-radius:14px;box-shadow:0 4px 10px rgba(70,45,100,.14);background:' + s.tint + ';color:' + s.ink + ';transform:rotate(' + tilts[i] + 'deg)">' + I.photo(22) + (x.photo ? '<img src="' + x.photo + '" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:' + (x.pos || 'center') + ';border-radius:inherit' + (x.zoom ? ';transform:scale(' + x.zoom + ');transform-origin:' + (x.origin || 'center') : '') + '">' : '') + '</div>'; }).join('') + '</div>' +
+        '<h2 style="margin-top:16px">Don’t <span class="serif" style="color:#4F7A3B">miss</span></h2><div style="display:flex;flex-direction:column;gap:10px">' +
+        s.highlights.map(function (h) { return '<div style="display:flex;align-items:center;gap:12px;padding:12px;border-radius:18px;background:#FFFBFE"><span style="width:34px;height:34px;flex:none;border-radius:50%;background:#D5EAD0;color:#355F27;font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center">' + h.num + '</span><span style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font-size:15px;font-weight:700">' + h.title + '</span><span class="muted" style="font-size:13px">' + h.text + '</span></span></div>'; }).join('') + '</div>' };
+  }
+  var maps = 'https://uri.amap.com/search?keyword=' + encodeURIComponent(d.name + ' 昆明');
+  return '<div style="padding:16px 22px 40px;display:flex;flex-direction:column;gap:22px">' + header('') +
+    '<div style="position:relative;height:262px;margin-top:-18px">' +
+      '<div class="photo" style="position:absolute;left:10px;top:10px;width:290px;height:210px;border-width:6px;border-radius:16px;transform:rotate(-3deg);box-shadow:0 10px 22px rgba(70,45,100,.16);gap:6px;background:' + d.bg + ';color:' + d.fg + '"><div style="position:absolute;top:-14px;left:110px;width:54px;height:18px;background:rgba(244,226,168,.9);transform:rotate(3deg)"></div>' + I.photo(32) + '<span style="font-size:12px;font-weight:700">Main photo</span>' + (d.photo ? '<img src="' + d.photo + '" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit;object-position:' + (d.imgPos || 'center') + '">' : '') + '</div>' +
+      (d.photo2 ? '<div class="photo muted" style="position:absolute;right:0;top:148px;width:124px;height:108px;border-width:5px;border-radius:14px;background:#FFFBFE;transform:rotate(6deg);box-shadow:0 8px 18px rgba(70,45,100,.18)">' + I.photo(22) + '<span style="font-size:10px;font-weight:700">Photo 2</span>' + (d.photo2 ? '<img src="' + d.photo2 + '" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit">' : '') + '</div>' : '') +
+      '<div style="position:absolute;left:0;top:214px;transform:rotate(-4deg);display:flex;align-items:center;gap:6px;padding:7px 13px;border-radius:12px;border:3px solid #fff;box-shadow:0 6px 14px rgba(70,45,100,.16);font-weight:800;font-size:14px;background:' + d.bg + ';color:' + d.fg + '">' + I.pin(14, 2.2) + d.area + '</div>' +
+    '</div>' +
+    '<div style="display:flex;flex-direction:column;gap:8px"><span style="align-self:flex-start;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:' + d.bg + ';color:' + d.fg + '">' + d.pill + '</span><h1 style="font-size:32px;line-height:1.08;font-weight:800;letter-spacing:-.03em">' + d.name + '</h1>' + (d.tagline ? '<p class="serif" style="font-weight:500;font-size:19px;line-height:1.35;color:' + d.accent + '">' + d.tagline + '</p>' : '') + '</div>' +
+    (d.facts.length ? '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">' + d.facts.map(function (f) { return '<div style="padding:12px 14px;border-radius:18px;background:#FFFBFE;display:flex;flex-direction:column;gap:4px"><span class="muted" style="font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase">' + f[0] + '</span><span style="font-size:15px;font-weight:700">' + f[1] + '</span></div>'; }).join('') + '</div>' : '') +
+    (d.about ? '<div style="display:flex;flex-direction:column;gap:8px">' + (isFood ? '' : '<h2>About this place</h2>') + '<p style="font-size:15px;line-height:1.6;color:#463F4C">' + d.about + '</p></div>' : '') +
+    (d.extra ? '<div style="display:flex;flex-direction:column;gap:12px">' + d.extra + '</div>' : '') +
+    (d.tip ? '<div style="position:relative;margin-top:6px;padding:22px 20px 18px;border-radius:6px;background:#FFFDF7;transform:rotate(-1.5deg);box-shadow:0 8px 20px rgba(70,45,100,.12);display:flex;flex-direction:column;gap:6px;font-family:Caveat,cursive;font-size:22px"><div style="position:absolute;top:-10px;left:40%;width:64px;height:20px;background:rgba(214,228,243,.95);transform:rotate(-4deg)"></div><span style="font-weight:700;color:#6A3E96">Linda’s tip</span><span style="font-weight:500;font-size:18px;line-height:1.35;color:#2E2724">' + d.tip + '</span></div>' : '') +
+    (d.dianping ? '<a href="' + d.dianping + '" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:999px;background:#1F1B1A;color:#FFFBFE;font-size:15px;font-weight:700;text-decoration:none">打开大众点评' + I.arrow(16) + '</a>' : '') +
+    '<div style="display:flex;flex-direction:column;gap:12px"><h2>Getting there</h2>' + (d.gettingNote ? '<p class="muted" style="font-size:14px;line-height:1.5;margin-top:-6px">' + d.gettingNote + '</p>' : '') + '<div style="border-radius:22px;background:#FFFBFE;padding:10px;display:flex;flex-direction:column;gap:12px">' +
+      '<div style="position:relative;height:130px;border-radius:16px;background:#E8EFDF;overflow:hidden;display:flex;align-items:center;justify-content:center"><svg style="position:absolute;inset:0" width="100%" height="100%" viewBox="0 0 340 130" preserveAspectRatio="none" fill="none"><path d="M0 40 C80 30 140 70 340 52" stroke="#fff" stroke-width="10"/><path d="M120 0 L150 130" stroke="#fff" stroke-width="8"/><path d="M0 100 C90 92 210 118 340 96" stroke="#fff" stroke-width="6"/><path d="M250 0 C240 40 270 80 255 130" stroke="#FBE7A8" stroke-width="8"/><ellipse cx="60" cy="80" rx="34" ry="14" fill="#CFE0EE"/></svg><span class="arrow" style="position:relative;width:40px;height:40px;border:3px solid #fff">' + I.pin(18, 2.2) + '</span></div>' +
+      '<div style="display:flex;flex-direction:column;gap:4px;padding:0 6px"><span style="font-size:14px;font-weight:700">' + d.address + '</span>' + (d.transport ? '<span class="muted" style="font-size:13px">' + d.transport + '</span>' : '') + '</div>' +
+      '<a href="' + maps + '" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:999px;background:#1F1B1A;color:#FFFBFE;font-size:15px;font-weight:700;text-decoration:none">Open in maps' + I.arrow(16) + '</a>' +
+    '</div></div></div>';
+}
+
+// ---------- RENDER ----------
+var phone = document.getElementById('phone'), prevDepth = 0, scrollMemo = {};
+function depth(r) { return r[0] === 'home' ? 0 : r[1] ? 2 : 1; }
+function render(keepScroll) {
+  var r = route(), key = r.join('/');
+  var html = r[0] === 'food' ? (r[1] ? detail(r[1]) : foodList()) : r[0] === 'sights' ? (r[1] ? detail(r[1]) : sightList()) : home();
+  var old = phone.querySelector('.screen');
+  if (old && !keepScroll) scrollMemo[old.dataset.key] = old.scrollTop;
+  var el = document.createElement('div');
+  var dpt = depth(r);
+  el.className = 'screen' + (keepScroll ? '' : dpt >= prevDepth ? ' enter-fwd' : ' enter-back');
+  el.dataset.key = key;
+  el.innerHTML = html;
+  phone.innerHTML = '';
+  phone.appendChild(el);
+  // going forward → top; going back → restore where you were
+  el.scrollTop = keepScroll ? (old ? old.scrollTop : 0) : (dpt < prevDepth ? scrollMemo[key] || 0 : 0);
+  prevDepth = dpt;
+}
+window.addEventListener('hashchange', function () { history_.push(location.hash); render(false); });
+phone.addEventListener('click', function (e) {
+  var t = e.target.closest('[data-go],[data-act],[data-cat]');
+  if (!t) return;
+  if (t.dataset.go) go(t.dataset.go);
+  else if (t.dataset.act === 'back') back();
+  else if (t.dataset.cat) { foodCat = t.dataset.cat; render(true); }
+});
+history_.push(location.hash);
+render(false);
+</script>
+</body>
+</html>
